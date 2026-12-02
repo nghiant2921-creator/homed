@@ -1,0 +1,17 @@
+setup.py
+palliative_vm/__init__.py
+palliative_vm/assembler.py
+palliative_vm/engine.py
+palliative_vm.egg-info/PKG-INFO
+palliative_vm.egg-info/SOURCES.txt
+palliative_vm.egg-info/dependency_links.txt
+palliative_vm.egg-info/top_level.txt
+src/core/stack.c
+src/core/value.c
+src/core/vm.c
+src/python/module.c
+src/core/stack.c
+src/core/value.c
+src/core/vm.c
+src/python/module.c
+tests/test_python_api.py
