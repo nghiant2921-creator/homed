@@ -24,6 +24,52 @@ function saveResultRecord(type, payload) {
   return outPath;
 }
 
+function parseVitalSigns(value) {
+  if (value === undefined) return null;
+
+  let reading = value;
+  if (typeof value === "string") {
+    try {
+      reading = JSON.parse(value);
+    } catch {
+      throw new Error("'vital_signs' phải là JSON hợp lệ");
+    }
+  }
+
+  if (!reading || typeof reading !== "object" || Array.isArray(reading)) {
+    throw new Error("'vital_signs' phải là một object JSON");
+  }
+  if (reading.status === "WARMING_UP") {
+    throw new Error("Vital Signs chưa đủ dữ liệu: daemon đang WARMING_UP");
+  }
+
+  const tick = Number(reading.tick);
+  const hr = Number(reading.hr ?? reading.hr_raw);
+  const spo2 = Number(reading.spo2);
+  const torsoDeg = Number(reading.torso_deg);
+  if (![tick, hr, spo2, torsoDeg].every(Number.isFinite)) {
+    throw new Error("'vital_signs' cần tick, hr (hoặc hr_raw), spo2 và torso_deg dạng số");
+  }
+
+  let confidence = null;
+  if (reading.confidence !== undefined && reading.confidence !== null) {
+    confidence = Number(reading.confidence);
+    if (!Number.isFinite(confidence) || confidence < 0 || confidence > 1) {
+      throw new Error("'vital_signs.confidence' phải nằm trong khoảng 0 đến 1");
+    }
+  }
+
+  return {
+    tick,
+    hr,
+    spo2,
+    torso_deg: torsoDeg,
+    prediction: typeof reading.prediction === "string" ? reading.prediction : "Chưa có nhãn",
+    confidence,
+    alert: reading.trigger_vlm_hitl === true || reading.uds_dispatched === true,
+  };
+}
+
 // 1. Endpoint chỉ chẩn đoán lưỡi TCM-Tongue
 app.post("/api/analyze/tongue", upload.single("tongue_image"), async (req, res) => {
   try {
@@ -64,7 +110,7 @@ app.post("/api/analyze/fall", upload.single("gait_media"), async (req, res) => {
   }
 });
 
-// 3. Endpoint HỢP NHẤT: Chạy song song cả 2 mô hình và tổng hợp qua Gemini API
+// 3. Endpoint HỢP NHẤT: nhận Vital Signs và/hoặc chạy hai mô hình ảnh/video
 app.post(
   "/api/analyze/holistic",
   upload.fields([
@@ -75,9 +121,18 @@ app.post(
     try {
       const tongueFile = req.files?.tongue_image?.[0];
       const gaitFile = req.files?.gait_media?.[0];
+      let vitalSigns;
 
-      if (!tongueFile && !gaitFile) {
-        return res.status(400).json({ error: "Cần gửi ít nhất 'tongue_image' hoặc 'gait_media'" });
+      try {
+        vitalSigns = parseVitalSigns(req.body?.vital_signs);
+      } catch (err) {
+        return res.status(400).json({ error: err.message });
+      }
+
+      if (!tongueFile && !gaitFile && !vitalSigns) {
+        return res.status(400).json({
+          error: "Cần gửi 'vital_signs', 'tongue_image' hoặc 'gait_media'",
+        });
       }
 
       // Chạy song song 2 mô hình CV
@@ -89,6 +144,7 @@ app.post(
       const geminiInsight = await synthesizeWithGemini({
         tongueResult,
         fallResult,
+        vitalSigns,
         userNote: req.body.note,
       });
 
@@ -97,6 +153,7 @@ app.post(
         type: "holistic",
         tongueResult,
         fallResult,
+        vitalSigns,
         geminiInsight,
       };
       const savedTo = saveResultRecord("holistic", record);
@@ -110,5 +167,5 @@ app.post(
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
-  console.log(`Server TCM + Fall Detection đang chạy tại http://localhost:${PORT}`);
+  console.log(`Server TCM + Fall Detection + Vital Signs đang chạy tại http://localhost:${PORT}`);
 });

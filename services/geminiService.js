@@ -1,12 +1,12 @@
 import { GoogleGenAI, Type } from "@google/genai";
 import "dotenv/config";
 
-export async function synthesizeWithGemini({ tongueResult, fallResult, userNote }) {
+export async function synthesizeWithGemini({ tongueResult, fallResult, vitalSigns, userNote }) {
     if (!process.env.GEMINI_API_KEY) {
         return {
             api_used: false,
             message: "Chưa cấu hình GEMINI_API_KEY trong .env. Trả về kết quả nhận diện thô.",
-            raw_cv: { tongueResult, fallResult },
+            raw_cv: { tongueResult, fallResult, vitalSigns },
         };
     }
 
@@ -17,12 +17,14 @@ Bạn là hệ thống hỗ trợ đánh giá sức khỏe kết hợp Y học c
 Hãy phân tích dữ liệu đầu vào sau:
 - Kết quả mô hình TCM-Tongue (20 nhãn bệnh lý): ${JSON.stringify(tongueResult || "Không cung cấp")}
 - Kết quả mô hình Fall-Detection (té ngã/dáng đi): ${JSON.stringify(fallResult || "Không cung cấp")}
+- Telemetry Vital Signs (nhịp tim, SpO2, góc thân và nhãn edge): ${JSON.stringify(vitalSigns || "Không cung cấp")}
 - Ghi chú / triệu chứng người dùng mô tả: "${userNote || "Không có"}"
 
 Yêu cầu:
 1. Giải thích ý nghĩa các nhãn lưỡi phát hiện được theo YHCT (nếu có).
 2. Đánh giá mức độ cảnh báo té ngã / bất thường dáng đi (nếu có).
-3. Đưa ra nhận định tổng hợp mối liên hệ (ví dụ: thể trạng khí hư, thận hư trên lưỡi làm tăng nguy cơ mất thăng bằng) và khuyến nghị chăm sóc an toàn.
+3. Giải thích các chỉ số Vital Signs và nhãn edge trong dữ liệu, không tự suy diễn chẩn đoán từ một mẫu đơn lẻ.
+4. Đưa ra nhận định tổng hợp và khuyến nghị an toàn; nêu rõ đây chỉ là thông tin hỗ trợ, không thay thế đánh giá y tế.
 `;
 
     const response = await ai.models.generateContent({
@@ -45,6 +47,10 @@ Yêu cầu:
                         type: Type.STRING,
                         description: "Đánh giá trạng thái vận động, dáng đi và nguy cơ té ngã",
                     },
+                    vital_signs_assessment: {
+                        type: Type.STRING,
+                        description: "Giải thích telemetry nhịp tim, SpO2, góc thân và nhãn edge nếu có",
+                    },
                     combined_recommendation: {
                         type: Type.STRING,
                         description: "Lời khuyên điều dưỡng YHCT kết hợp phòng ngừa té ngã",
@@ -54,6 +60,7 @@ Yêu cầu:
                     "alert_level",
                     "tcm_syndrome_summary",
                     "fall_gait_assessment",
+                    "vital_signs_assessment",
                     "combined_recommendation",
                 ],
             },
