@@ -1,0 +1,25 @@
+palliative-vm/
+├── CMakeLists.txt                  # Hệ thống build lõi C11 thuần & CTest
+├── pyproject.toml                  # Cấu hình đóng gói Python package
+├── setup.py                        # Biên dịch C-Python Extension (palliative_vm._native)
+├── src/
+│   ├── core/                       # Lõi C thuần (tuyệt đối KHÔNG include <Python.h>)
+│   │   ├── value.h                 # Kiểu giá trị 64-bit của máy ảo
+│   │   ├── value.c
+│   │   ├── stack.h                 # Ngăn xếp toán hạng (Operand Stack)
+│   │   ├── stack.c
+│   │   ├── opcode.h                # Tập lệnh bytecode & mã cảm biến/cảnh báo lâm sàng
+│   │   ├── vm.h                    # Public C API, cấu hình giới hạn & mã lỗi
+│   │   ├── vm.c                    # Bộ xác thực bytecode 2 lượt & vòng lặp Fetch-Decode-Execute
+│   │   └── main.c                  # Chương trình kiểm tra nhanh bằng C thuần
+│   └── python/
+│       └── module.c                # Cầu nối C-Python API (ánh xạ lỗi C -> Python Exception)
+├── palliative_vm/                  # Thư viện Python cấp cao tích hợp vào hệ thống giám sát
+│   ├── __init__.py
+│   ├── assembler.py                # Trình biên dịch 2 lượt: Luật lâm sàng + Nhãn -> Bytecode
+│   └── engine.py                   # Lớp PalliativeVM thực thi phác đồ & giải mã cảnh báo
+├── tests/
+│   ├── test_vm.c                   # Unit test lõi C (CTest)
+│   └── test_python_api.py          # Unit test tích hợp Python (Pytest)
+└── examples/
+    └── home_palliative_triage.py   # Mô phỏng phân tầng bệnh nhân chăm sóc giảm nhẹ tại nhà
