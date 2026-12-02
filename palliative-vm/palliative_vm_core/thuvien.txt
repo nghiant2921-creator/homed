@@ -1,0 +1,7 @@
+palliative_vm_core/
+├── include/
+│   └── palliative_core.h       # Định nghĩa struct gói tin & API thư viện
+├── src/
+│   ├── rules_engine.c          # Logic phác đồ tất định (biên dịch thành .a)
+│   └── edge_daemon.c           # Tiến trình nền lắng nghe Unix Domain Socket
+└── Makefile                    # Đóng gói libpalliative_vm_core.a & liên kết daemon

@@ -1,0 +1,10 @@
+# pyproject.toml
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "palliative-vm"
+version = "0.1.0"
+description = "May ao C + Python thuc thi phac do cham soc giam nhe tai nha va cong dong"
+requires-python = ">=3.10"
