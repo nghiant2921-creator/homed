@@ -1,2 +1,2 @@
 # homed
-comunity paliative care
+comunity Palliative care
